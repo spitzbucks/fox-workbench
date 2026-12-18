@@ -141,7 +141,7 @@ main:has(>[data-p="stock"]:not([hidden])){max-width:1500px}
 <div class="flat"><table id="ptbl"><thead><tr><th>貨號</th><th>現有庫存</th><th>補貨數量</th><th>匯出後庫存</th><th class="l">比對結果</th><th></th></tr></thead><tbody></tbody></table></div>
 <div class="bar"><label class="mute" style="flex:1;min-width:260px">圖庫資料夾（腳本執行時直接使用這個資料夾；資料夾不存在時才會跳出選擇視窗）<input id="srcdir" value="D:\下載\個人工作台\S印刷圖號" aria-label="圖片資料夾" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label></div>
 <div class="bar"><button id="jsx">下載 Illustrator 自動排版腳本</button><button class="ghost" id="dl">下載待補清單（CSV）</button></div>
-<p class="mute" style="margin-top:8px">下載內含本次清單（只含需要補貨的貨號）的腳本檔（單一檔案，不用解壓縮；平台限制不能直接存成 .jsx，下載後請把檔名結尾的 .txt 刪掉），在 Illustrator「檔案 → 指令碼 → 其他指令碼」開啟即可自動排版。每張畫板固定 150 × 90 cm，最多 2 張（由左至右、板間距 1 cm；Illustrator 2021 超過 2 張會閃退）；大圖先排、小圖回填空隙，盡量排密；安全邊 10 mm、貼紙間距 5 mm；數量 0 略過，待補資料仍保留。2 張排滿後放不下的會在完成訊息列出，請移除已排貨號後分批再跑。排版完成後可自行人工檢查、另存 PDF／AI。圖檔檔名以圖號開頭（例如 SA001.png、SB001-0.jpg，支援 png、jpg），同一圖號有多個檔案或找不到時，腳本會先列出問題、不建立排版。圖片以連結方式置入，移動圖庫前請先嵌入或封裝。</p>
+<p class="mute" style="margin-top:8px">下載內含本次清單（只含需要補貨的貨號）的腳本檔（單一檔案，不用解壓縮；GitHub 版直接存成 .jsx；在 Claude 裡開啟時受平台限制會存成 .jsx.txt，請把結尾的 .txt 刪掉），在 Illustrator「檔案 → 指令碼 → 其他指令碼」開啟即可自動排版。每張畫板固定 150 × 90 cm，最多 2 張（由左至右、板間距 1 cm；Illustrator 2021 超過 2 張會閃退）；大圖先排、小圖回填空隙，盡量排密；安全邊 10 mm、貼紙間距 5 mm；數量 0 略過，待補資料仍保留。2 張排滿後放不下的會在完成訊息列出，請移除已排貨號後分批再跑。排版完成後可自行人工檢查、另存 PDF／AI。圖檔檔名以圖號開頭（例如 SA001.png、SB001-0.jpg，支援 png、jpg），同一圖號有多個檔案或找不到時，腳本會先列出問題、不建立排版。圖片以連結方式置入，移動圖庫前請先嵌入或封裝。</p>
 <div class="wrap"><table style="min-width:520px"><thead><tr><th>圖號</th><th class="l">圖檔來源</th><th class="l">縮放基準</th></tr></thead><tbody>
 <tr><td>SA001-7</td><td class="l">SA001</td><td class="l">尾碼數字＝最長邊（cm），等比例縮放</td></tr>
 <tr><td>SB001</td><td class="l">SB001</td><td class="l">寬固定 9 cm，等比例縮放</td></tr>
@@ -457,8 +457,9 @@ async function dlJsx(){const items=pend().filter(r=>r.found&&r.qty>0),ok=[],bad=
  for(const r of items){const x=skuRule(r.sku);if(x)ok.push({sku:r.sku,src:x[0],mode:x[1],sizeCm:x[2],qty:r.qty});else bad.push(r.sku)}
  if(!ok.length){alert('待補清單裡沒有需要補貨、且支援的圖號（SA、SB、SC、SF、SG）。');return}
  const skip=bad.length,task={workspace:{widthCm:150,heightCm:90,marginMm:10,gapMm:5,boardGapCm:1},dir:$('#srcdir').value.trim()||'D:\\下載\\個人工作台\\S印刷圖號',items:ok};
- if(await dlFile('狐狸逗尾巴_補貨排版_'+stamp()+'.jsx.txt','\ufeff'+JSX(task)))
-  toast('已下載單一檔案。請把檔名最後的「.txt」刪掉，變成 .jsx 後，在 Illustrator「檔案 → 指令碼 → 其他指令碼」開啟。'+(skip?'\n\n以下 '+skip+' 筆圖號不在支援範圍，沒有放進腳本：'+bad.join('、'):''))}
+ const inC=typeof claude!=='undefined'&&!!(claude&&claude.use);
+ if(await dlFile('狐狸逗尾巴_補貨排版_'+stamp()+(inC?'.jsx.txt':'.jsx'),'\ufeff'+JSX(task)))
+  toast((inC?'已下載單一檔案。請把檔名最後的「.txt」刪掉，變成 .jsx 後，':'已下載 .jsx 腳本，')+'在 Illustrator「檔案 → 指令碼 → 其他指令碼」開啟。'+(skip?'\n\n以下 '+skip+' 筆圖號不在支援範圍，沒有放進腳本：'+bad.join('、'):''))}
 // 匯出蝦皮庫存：寫入值＝本次上傳的今日庫存檔數值＋補貨量 qty；以商品ID＋商品選項ID定位；只改庫存欄（I 欄）儲存格
 // 嚴禁更改 E 欄（主商品貨號）：匯出前逐格比對，I 欄補貨格以外任何儲存格有變動就中止
 async function dlStock(){
